@@ -4,3 +4,4 @@ Sitemap: https://properemails.com/sitemap.xml
 Disallow: /content/
 Disallow: /scripts/
 Disallow: /docs/
+Sitemap: https://properemails.com/sitemap-studio.xml
