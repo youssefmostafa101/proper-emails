@@ -389,3 +389,15 @@ html{scroll-padding-top:90px}body{overflow-x:clip}button,a{touch-action:manipula
 @media(prefers-reduced-motion:reduce){.v3-home .pe-story{height:auto;min-height:0}.v3-home .pe-story-pin{position:relative;height:520px}.v3-home .pe-story-phrase[data-story-phase="0"]{visibility:visible;opacity:1}}
 .v3-home .pe-story:not(.story-ready){height:auto;min-height:0}
 .v3-home .pe-story:not(.story-ready) .pe-story-pin{position:relative;height:min(100vh,700px);min-height:420px}
+
+/* Final contrast and short-screen corrections. */
+.v3-pricing-home .v3-heading p{color:#bac5b5}
+.v4-workflow-sub{font-size:14px}
+.v4-step small,.v4-handoff{font-size:11px}
+.v4-studio-step small{font-size:11px}
+.v4-output .v3-email img{object-fit:cover;object-position:top}
+.st-price strong+small{margin-left:3px}
+.st-plan-title span{letter-spacing:.045em}
+@media(max-width:740px){.v4-workflow-sub{font-size:13px}.v4-studio-step small{font-size:10px}.v3-home .v2-hero .st-note{line-height:1.5}.v3-home .v3-bento .v3-tile-copy .v3-label{letter-spacing:.035em}}
+@media(max-width:360px){.v4-studio-step small{font-size:9px}}
+@media(max-height:590px) and (min-width:741px){.v3-home .pe-story{height:160vh;height:160svh}.v3-home .pe-story-phrase h2{font-size:clamp(34px,4.6vw,62px)}.v3-home .pe-story-phrase p{font-size:13px}.v3-home .pe-story-bottom{bottom:7%}}
