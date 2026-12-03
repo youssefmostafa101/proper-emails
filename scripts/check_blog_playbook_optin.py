@@ -1,60 +1,54 @@
 #!/usr/bin/env python3
-"""Enforce opt-in-only Playbook links in Proper Emails blog HTML."""
+"""Validate current blog CTAs and prevent promotion of the retired Playbook.
+
+Keep the historical script path so the existing required CI job continues
+to run. The old opt-in destination no longer exists.
+"""
 from pathlib import Path
+from html.parser import HTMLParser
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOG = ROOT / "blog"
-OPTIN = "/#playbook"
 errors = []
+APPROVED = {"/", "/pricing/"}
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.hrefs = []
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.hrefs.append(dict(attrs).get("href", ""))
 
 if not BLOG.is_dir():
-    errors.append("Missing blog/ directory")
+    errors.append("Missing blog directory")
+posts = sorted((BLOG / "posts").rglob("index.html"))
+if not posts:
+    errors.append("Missing article files")
 
-for path in sorted(BLOG.rglob("*.html")) if BLOG.is_dir() else []:
+for path in sorted(BLOG.rglob("*.html")):
     html = path.read_text(encoding="utf-8")
     rel = path.relative_to(ROOT)
-    # A direct PDF reference in a blog must not bypass the opt-in.
-    if re.search(r"Proper-Emails-Complete-Retention-Playbook\.pdf", html, re.I):
-        errors.append(f"{rel}: direct Playbook PDF URL present")
-
-    forbidden = [
-        r"no\s+(?:email\s+)?signup\s+required",
-        r"no\s+email\s+address\s+required",
-        r"direct\s+(?:PDF\s+)?download",
-        r"download\s+the\s+PDF\s+directly",
-        r"no\s+signup\s+needed",
-    ]
-    for pattern in forbidden:
-        if re.search(pattern, html, re.I):
-            errors.append(f"{rel}: misleading no-opt-in wording ({pattern})")
-
-    # Every Playbook-labelled link must point to the same approved opt-in.
-    links = re.findall(r'<a\b([^>]*?)>(.*?)</a>', html, re.I | re.S)
-    for attrs, body in links:
-        label = re.sub(r"<[^>]+>", " ", body)
-        if not re.search(r"playbook", label, re.I):
-            continue
-        href = re.search(r'''href=["']([^"']+)["']''', attrs, re.I)
-        url = href.group(1) if href else ""
-        if url != OPTIN:
-            errors.append(f"{rel}: Playbook link must use {OPTIN}, found {url!r}")
-
-    if rel.as_posix().startswith("blog/posts/"):
+    if re.search(r"retention\s+playbook|#playbook|Proper-Emails-Complete-Retention-Playbook|free\s+playbook", html, re.I):
+        errors.append(f"{rel}: discontinued Playbook promotion or link")
+    if path in posts:
         cta = re.search(r'<section class="article-cta">([\s\S]*?)</section>', html)
-        if not cta or f'href="{OPTIN}"' not in cta.group(1):
-            errors.append(f"{rel}: article CTA must point to {OPTIN}")
-
-homepage = ROOT / "index.html"
-if homepage.is_file():
-    site = homepage.read_text(encoding="utf-8")
-    if 'id="playbook"' not in site or "data-pe-lead-open" not in site:
-        errors.append("Homepage opt-in section missing or changed; revalidate before merging")
+        if not cta:
+            errors.append(f"{rel}: missing article CTA")
+            continue
+        links = Links()
+        links.feed(cta.group(1))
+        if not links.hrefs or any(href not in APPROVED for href in links.hrefs):
+            errors.append(f"{rel}: use an approved product CTA: {links.hrefs}")
+        for href in links.hrefs:
+            if href in APPROVED and not (ROOT / href.lstrip("/") / "index.html").is_file():
+                errors.append(f"{rel}: CTA target does not exist: {href}")
 
 if errors:
-    print("Blog Playbook opt-in policy violations:")
+    print("Blog CTA policy violations:")
     for issue in errors:
         print(" -", issue)
     sys.exit(1)
-print("PASS: No blog Playbook link bypasses the opt-in section.")
+print("PASS: Blog CTAs use current product destinations; retired Playbook is not promoted.")
